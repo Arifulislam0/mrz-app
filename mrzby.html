@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arifulcom MRZ Generator</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; padding: 15px; margin: 0; }
+        .container { max-width: 650px; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); margin: auto; border-top: 8px solid #007bff; }
+        
+        /* প্রতিষ্ঠানের নাম */
+        .header { text-align: center; margin-bottom: 20px; }
+        .brand { font-size: 35px; font-weight: 900; color: #007bff; text-transform: uppercase; margin: 0; letter-spacing: 3px; }
+        .tagline { font-size: 14px; color: #666; font-style: italic; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+        label { display: block; font-weight: bold; font-size: 12px; color: #444; margin-bottom: 4px; }
+        input, select { width: 100%; padding: 10px; border: 2px solid #eaeeef; border-radius: 10px; box-sizing: border-box; font-size: 14px; }
+        input:focus { border-color: #007bff; outline: none; }
+        
+        .gen-btn { width: 100%; padding: 15px; background: #007bff; color: white; border: none; border-radius: 12px; margin-top: 20px; cursor: pointer; font-size: 18px; font-weight: bold; transition: 0.3s; }
+        .gen-btn:hover { background: #0056b3; box-shadow: 0 5px 15px rgba(0,123,255,0.3); }
+        
+        .result-box { margin-top: 25px; background: #1e1e1e; padding: 20px; border-radius: 15px; position: relative; border: 2px solid #333; }
+        #mrz-output { font-family: 'Courier New', Courier, monospace; font-size: 18px; letter-spacing: 3px; white-space: pre-wrap; word-break: break-all; color: #00ff41; line-height: 1.6; display: block; text-align: center; }
+        
+        .copy-btn { width: 100%; padding: 12px; background: #28a745; color: white; border: none; border-radius: 10px; margin-top: 10px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.3s; display: none; } /* শুরুতে হাইড থাকবে */
+        .copy-btn:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1 class="brand">Arifulcom</h1>
+        <p class="tagline">World-Class Passport MRZ Solutions</p>
+    </div>
+
+    <div class="grid">
+        <div>
+            <label>SURNAME (বংশগত নাম)</label>
+            <input type="text" id="lname" placeholder="Example: KOPIL">
+        </div>
+        <div>
+            <label>GIVEN NAMES (নাম)</label>
+            <input type="text" id="fname" placeholder="Example: FAGUNI">
+        </div>
+        <div>
+            <label>PASSPORT NUMBER</label>
+            <input type="text" id="pnum" maxlength="9" placeholder="HK0963780">
+        </div>
+        <div>
+            <label>COUNTRY CODE</label>
+            <input type="text" id="country" value="MMR">
+        </div>
+        <div>
+            <label>DATE OF BIRTH (YYMMDD)</label>
+            <input type="text" id="dob" placeholder="030423">
+        </div>
+        <div>
+            <label>GENDER</label>
+            <select id="sex">
+                <option value="M">Male (M)</option>
+                <option value="F">Female (F)</option>
+            </select>
+        </div>
+        <div>
+            <label>EXPIRY DATE (YYMMDD)</label>
+            <input type="text" id="expiry" placeholder="310128">
+        </div>
+        <div>
+            <label>PERSONAL/NID NUMBER</label>
+            <input type="text" id="personalNum" placeholder="Optional">
+        </div>
+    </div>
+
+    <button class="gen-btn" onclick="generateMRZ()">GENERATE MRZ</button>
+
+    <div class="result-box">
+        <code id="mrz-output">Output will appear here...</code>
+    </div>
+    
+    <button id="copyBtn" class="copy-btn" onclick="copyToClipboard()">COPY MRZ CODE</button>
+</div>
+
+<script>
+    function calcCheckDigit(data) {
+        const weights = [7, 3, 1];
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+            let char = data[i];
+            let val = 0;
+            if (char >= '0' && char <= '9') val = parseInt(char);
+            else if (char >= 'A' && char <= 'Z') val = char.charCodeAt(0) - 55;
+            else val = 0; 
+            sum += val * weights[i % 3];
+        }
+        return sum % 10;
+    }
+
+    function generateMRZ() {
+        let f = document.getElementById('fname').value.toUpperCase().trim().replace(/ /g, '<');
+        let l = document.getElementById('lname').value.toUpperCase().trim().replace(/ /g, '<');
+        let p = document.getElementById('pnum').value.toUpperCase().trim().padEnd(9, '<');
+        let c = document.getElementById('country').value.toUpperCase().trim().substring(0,3);
+        let dob = document.getElementById('dob').value.trim();
+        let s = document.getElementById('sex').value;
+        let exp = document.getElementById('expiry').value.trim();
+        let pNumInput = document.getElementById('personalNum').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        let pNum = pNumInput.padEnd(14, '<');
+
+        if(!dob || !exp || !p.replace(/</g,'')) {
+            alert("Please fill necessary fields!");
+            return;
+        }
+
+        let line1 = ("P<" + c + l + "<<" + f).padEnd(44, '<').substring(0,44);
+
+        let cp = calcCheckDigit(p);
+        let cd = calcCheckDigit(dob);
+        let ce = calcCheckDigit(exp);
+        let cpNum = calcCheckDigit(pNum);
+
+        let compositeStr = p + cp + dob + cd + exp + ce + pNum + cpNum;
+        let cf = calcCheckDigit(compositeStr);
+
+        let line2 = p + cp + c + dob + cd + s + exp + ce + pNum + cpNum + cf;
+        line2 = line2.padEnd(44, '<').substring(0,44);
+
+        document.getElementById('mrz-output').innerText = line1 + "\n" + line2;
+        document.getElementById('copyBtn').style.display = 'block'; // কপি বাটন দেখাবে
+    }
+
+    function copyToClipboard() {
+        const text = document.getElementById('mrz-output').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("MRZ Code Copied to Clipboard!");
+        }).catch(err => {
+            alert("Failed to copy. Please select and copy manually.");
+        });
+    }
+</script>
+
+</body>
+</html>
